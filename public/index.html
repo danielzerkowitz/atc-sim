@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101616">
+  <meta name="description" content="A playable tower control simulator for Budapest Liszt Ferenc International Airport.">
+  <title>BUD Tower</title>
+  <link rel="icon" href="./tower.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 42 42" aria-hidden="true">
+          <circle cx="21" cy="21" r="13"/><circle cx="21" cy="21" r="7"/>
+          <path d="M21 5v32M5 21h32M21 21l10-10"/><circle cx="29" cy="13" r="2" class="brand-blip"/>
+        </svg>
+        <div>
+          <h1>BUD <span>Tower</span></h1>
+          <p>LHBP <span>·</span> Budapest Liszt Ferenc</p>
+        </div>
+      </div>
+      <div class="session-controls">
+        <div class="clock"><time id="clock">--:--:--</time><span> UTC</span><small id="local-clock">--:-- LOCAL</small></div>
+        <button id="pause" class="button button-pause" type="button" aria-keyshortcuts="Space"></button>
+        <div class="segment speed-control" aria-label="Simulation speed">
+          <button type="button" data-speed="1" aria-pressed="true">1×</button>
+          <button type="button" data-speed="2" aria-pressed="false">2×</button>
+          <button type="button" data-speed="4" aria-pressed="false">4×</button>
+        </div>
+        <button id="settings" class="button button-settings" type="button" aria-haspopup="dialog" aria-label="Shift setup">
+          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 13h12M7 3v4m4 4v4"/></svg>
+          <span>Shift setup</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="panel tutorial-panel" id="tutorial-panel" aria-labelledby="tutorial-title" hidden>
+      <div class="tutorial-content">
+        <div class="tutorial-instruction">
+          <div class="tutorial-label overline"><span>Guided shift</span><span id="tutorial-step"></span></div>
+          <h2 id="tutorial-title" tabindex="-1"></h2>
+          <p id="tutorial-description"></p>
+        </div>
+        <div class="tutorial-actions">
+          <button type="button" class="button" id="tutorial-restart" hidden>Restart tutorial</button>
+          <button type="button" class="button" id="tutorial-exit">Exit tutorial</button>
+        </div>
+      </div>
+      <progress id="tutorial-progress" aria-label="Tutorial progress"></progress>
+      <p class="sr-only" id="tutorial-announcement" aria-live="polite" aria-atomic="true"></p>
+    </section>
+    <section class="conditions" aria-label="Aerodrome conditions">
+      <div class="condition condition-status">
+        <span class="overline">Scenario</span>
+        <span class="condition-value"><span id="session-dot" class="status-dot"></span><span id="session-mode">Manual</span></span>
+      </div>
+      <div class="condition condition-weather">
+        <span class="overline">Weather</span>
+        <span id="weather-name" class="condition-value">—</span>
+        <span id="weather-detail" class="condition-note"></span>
+      </div>
+      <div class="condition">
+        <span class="overline">Wind</span>
+        <span id="wind" class="condition-value telemetry">—</span>
+      </div>
+      <div class="condition">
+        <span class="overline">Visibility</span>
+        <span id="visibility" class="condition-value telemetry">—</span>
+      </div>
+      <div class="condition">
+        <span class="overline">Ceiling</span>
+        <span id="ceiling" class="condition-value telemetry">—</span>
+      </div>
+      <div class="condition condition-flow">
+        <span class="overline">Runway in use</span>
+        <div class="flow">
+          <span>ARR <strong id="arrival-runway">—</strong></span>
+          <span>DEP <strong id="departure-runway">—</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel scope-panel" aria-labelledby="scope-heading">
+        <header class="panel-head">
+          <div class="panel-title">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 1.5v5m0 7v5m-8.5-8.5h5m7 0h5"/><circle cx="10" cy="10" r="1"/></svg>
+            <h2 id="scope-heading">Tower scope</h2>
+          </div>
+          <div class="scope-tools">
+            <button type="button" id="tutorial-start" class="button tutorial-start" aria-controls="tutorial-panel" aria-expanded="false">Tutorial</button>
+            <div class="scope-controls" aria-label="Scope zoom">
+              <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+              <button type="button" id="zoom-reset" title="Reset zoom and pan">100%</button>
+              <button type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+            </div>
+          </div>
+        </header>
+        <div class="scope-body" id="scope-body">
+          <svg class="scope" id="scope" xmlns="http://www.w3.org/2000/svg" aria-label="Budapest airfield and selectable simulated aircraft">
+            <g id="airfield"></g>
+            <g id="targets" aria-label="Aircraft"></g>
+          </svg>
+          <div class="scope-indicator"><span class="status-dot"></span><span>SIMULATED TRAFFIC</span></div>
+          <div class="north-arrow" aria-label="North is up">
+            <span>N</span><svg viewBox="0 0 24 30" aria-hidden="true"><path d="m12 3 6 19-6-4-6 4Z"/><path d="M12 3v15"/></svg>
+          </div>
+          <div class="scope-overlay">
+            <div class="scope-scale"><span id="range-label">1 NM</span><span class="scale-line" id="scale-line"></span></div>
+            <div class="scope-key"><span><i class="key-arrival"></i>Arrival</span><span><i class="key-departure"></i>Departure</span></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="operations" aria-label="Tower control">
+        <section class="panel strips-panel" aria-labelledby="strips-heading">
+          <header class="panel-head">
+            <div class="panel-title">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="4" rx="1"/><rect x="3" y="9" width="14" height="4" rx="1"/><path d="M4 16h12"/></svg>
+              <h2 id="strips-heading">Flight strips</h2>
+            </div>
+            <span id="strip-count" class="strip-count">0 active</span>
+          </header>
+          <div class="strip-filters" aria-label="Filter flight strips">
+            <button type="button" data-filter="all" aria-pressed="true">All traffic</button>
+            <button type="button" data-filter="arrival" aria-pressed="false">Arrivals</button>
+            <button type="button" data-filter="departure" aria-pressed="false">Departures</button>
+          </div>
+          <div id="strips" class="strips"></div>
+        </section>
+
+        <section class="panel clearance-panel" aria-labelledby="clearance-heading">
+          <header class="panel-head">
+            <div class="panel-title">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 14h2l2-7 3 9 2-12 3 9h4"/></svg>
+              <h2 id="clearance-heading">Clearance</h2>
+            </div>
+            <button type="button" class="button controller-toggle" id="controller-toggle" data-mode="manual">Hand over to AI</button>
+          </header>
+          <div class="controller-bar">
+            <span id="controller-status" data-mode="manual" role="status">Manual control</span>
+            <span class="frequency" id="clearance-runway"></span>
+          </div>
+          <div class="ai-clearance" id="ai-clearance" hidden>
+            <span class="overline" id="ai-clearance-label">Last AI clearance</span>
+            <p id="ai-clearance-text"></p>
+            <p id="ai-clearance-reason"></p>
+          </div>
+          <div id="clearance" class="clearance-content"></div>
+          <p id="command-feedback" class="sr-only" role="status"></p>
+        </section>
+      </aside>
+
+      <section class="panel transmissions" aria-labelledby="radio-heading">
+        <header class="panel-head">
+          <div class="panel-title">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="7" width="12" height="10" rx="1.5"/><path d="M7 7V2m1 9h4m-4 3h4"/></svg>
+            <h2 id="radio-heading">Radio log</h2>
+          </div>
+          <span class="frequency">118.715 <span>CH</span></span>
+        </header>
+        <ol id="radio-log" class="radio-log" aria-label="Recent transmissions"></ol>
+      </section>
+
+      <section class="panel runway-panel" aria-labelledby="runway-heading">
+        <header class="panel-head">
+          <div class="panel-title">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2h10v16H5zM10 4v3m0 2v2m0 2v3"/></svg>
+            <h2 id="runway-heading">Runway status</h2>
+          </div>
+        </header>
+        <div id="runway-status" class="runway-status"></div>
+        <dl class="shift-totals" aria-label="Shift totals">
+          <div><dt>Landings</dt><dd id="total-arrivals">0</dd></div>
+          <div><dt>Departures</dt><dd id="total-departures">0</dd></div>
+          <div><dt>Go-arounds</dt><dd id="total-around">0</dd></div>
+          <div><dt>Incidents</dt><dd id="total-incidents">0</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <footer class="footer"><span>BUD TOWER SIMULATOR</span><span>LHBP <i></i> SIMULATION ONLY</span></footer>
+  </main>
+
+  <dialog id="setup-dialog" aria-labelledby="setup-heading">
+    <form id="setup-form">
+      <header class="dialog-head">
+        <div><p class="overline">LHBP</p><h2 id="setup-heading">Shift setup</h2></div>
+        <button class="close-button" id="close-setup" type="button" aria-label="Close shift setup">×</button>
+      </header>
+      <div class="dialog-body">
+        <fieldset>
+          <legend>Conditions source</legend>
+          <div class="mode-options">
+            <label><input type="radio" name="mode" value="manual" checked><span><strong>Manual</strong><small>Preset weather and shift time</small></span></label>
+            <label><input type="radio" name="mode" value="reality"><span><strong>Reality</strong><small>Budapest clock and live METAR</small></span></label>
+          </div>
+        </fieldset>
+        <div class="form-grid">
+          <label>Traffic density<select name="traffic" id="traffic-options"></select></label>
+          <label>Runway direction<select name="runwayDirection">
+            <option value="auto">Automatic · wind-based</option>
+            <option value="31">31 · northwest</option>
+            <option value="13">13 · southeast</option>
+          </select></label>
+          <label id="preset-field">Weather preset<select name="preset" id="weather-options"></select></label>
+          <label id="time-field">Start time (Budapest)<input type="time" name="localTime" value="14:30" required></label>
+        </div>
+        <p id="live-note" class="dialog-note" hidden>Reality mode uses the latest LHBP METAR when available. Traffic is generated in both modes.</p>
+      </div>
+      <footer class="dialog-actions">
+        <button type="button" id="apply-setup" class="button">Apply to shift</button>
+        <button type="submit" class="button button-primary">Start new shift</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>
