@@ -138,10 +138,13 @@ function newAircraft(state, operation, options = {}) {
   const isArrival = operation === 'arrival';
   const fleet = options.fleet ?? FLEET[Math.floor(random(state) * FLEET.length)];
   const runway = state.activeRunways[operation];
-  const flightNumber = options.number ?? 100 + Math.floor(random(state) * 8800);
-  let callsign = fleet.prefix + flightNumber;
-  while (state.aircraft.some(aircraft => aircraft.callsign === callsign)) {
-    callsign = fleet.prefix + (100 + Math.floor(random(state) * 8800));
+  let callsign = options.callsign;
+  if (!callsign) {
+    const flightNumber = options.number ?? 100 + Math.floor(random(state) * 8800);
+    callsign = fleet.prefix + flightNumber;
+    while (state.aircraft.some(aircraft => aircraft.callsign === callsign)) {
+      callsign = fleet.prefix + (100 + Math.floor(random(state) * 8800));
+    }
   }
   const distance = isArrival ? options.distance ?? 4.1 + random(state) * 0.8 : 0;
   const phase = isArrival ? 'final' : options.ready ? 'holding' : 'taxi';
@@ -149,12 +152,12 @@ function newAircraft(state, operation, options = {}) {
     id: `flight-${++state.flightSequence}`,
     callsign,
     type: fleet.type,
-    wake: fleet.heavy ? 'H' : 'M',
+    wake: options.wake ?? (fleet.heavy ? 'H' : 'M'),
     operation,
     phase,
     runway,
-    altitude: isArrival ? Math.round((AIRPORT_ELEVATION + distance * 318) / 100) * 100 : 0,
-    speed: isArrival ? fleet.speed - windComponent(state.weather, runway) : options.ready ? 0 : 14,
+    altitude: isArrival ? (options.altitude ?? Math.round((AIRPORT_ELEVATION + distance * 318) / 100) * 100) : 0,
+    speed: isArrival ? (options.speed ?? fleet.speed - windComponent(state.weather, runway)) : options.ready ? 0 : 14,
     distance,
     progress: 0,
     clearance: null,
@@ -205,17 +208,39 @@ export function createSimulation(options = {}) {
     flightSequence: 0,
   };
   updateRunways(state, false);
-  log(state, 'system', `Budapest Tower. Arrivals runway ${state.activeRunways.arrival}, departures runway ${state.activeRunways.departure}.`);
-  newAircraft(state, 'arrival', { fleet: FLEET[0], number: 2141, distance: arrivalDistance });
-  newAircraft(state, 'departure', { fleet: FLEET[2], number: 1675, ready: true });
-  if (state.traffic !== 'light') {
-    newAircraft(state, 'arrival', { fleet: FLEET[1], number: 8385, distance: 6.4 });
-    newAircraft(state, 'departure', { fleet: FLEET[3], number: 1376 });
+  if (options.initialTraffic !== false || state.automaticTraffic) {
+    log(state, 'system', `Budapest Tower. Arrivals runway ${state.activeRunways.arrival}, departures runway ${state.activeRunways.departure}.`);
+  }
+  if (options.initialTraffic !== false) {
+    newAircraft(state, 'arrival', { fleet: FLEET[0], number: 2141, distance: arrivalDistance });
+    newAircraft(state, 'departure', { fleet: FLEET[2], number: 1675, ready: true });
+    if (state.traffic !== 'light') {
+      newAircraft(state, 'arrival', { fleet: FLEET[1], number: 8385, distance: 6.4 });
+      newAircraft(state, 'departure', { fleet: FLEET[3], number: 1376 });
+    }
   }
   scheduleTraffic(state, 'arrival', state.traffic === 'light' ? 138 : state.traffic === 'busy' ? 34 : 58);
   scheduleTraffic(state, 'departure', state.traffic === 'light' ? 100 : state.traffic === 'busy' ? 30 : 55);
   updateQueues(state);
   return state;
+}
+
+export function acceptArrival(state, arrival) {
+  const { callsign, type, wake, origin, distance, altitude, speed } = arrival ?? {};
+  if (typeof callsign !== 'string' || !callsign.trim() || typeof type !== 'string' ||
+      !Number.isFinite(distance) || distance <= 0 || !Number.isFinite(speed) || speed <= 0 ||
+      state.aircraft.some((aircraft) => aircraft.callsign === callsign)) return null;
+
+  const runway = state.activeRunways.arrival;
+  // The Tower's final model applies the runway wind component to approach airspeed.
+  return newAircraft(state, 'arrival', {
+    callsign,
+    distance,
+    altitude: Number.isFinite(altitude) ? altitude : undefined,
+    speed,
+    wake: ['L', 'M', 'H'].includes(wake) ? wake : 'M',
+    fleet: { type, airport: origin, speed: speed + windComponent(state.weather, runway) },
+  });
 }
 
 export function setWeather(state, weather) {

@@ -37,6 +37,11 @@ svg { display: block; }
 .brand h1 span { color: #c8d6d1; font-weight: 490; }
 .brand p { margin-top: 5px; font: 10px/1.2 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .075em; }
 .brand p span { padding-inline: 3px; color: var(--teal); }
+.position-nav { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 6px; background: #0d1516; }
+.position-nav a { display: flex; align-items: center; justify-content: center; padding: 4px 11px; min-height: 28px; border-radius: 4px; color: var(--muted); font-size: 12px; font-weight: 630; text-decoration: none; }
+.position-nav a:hover { color: var(--text); background: var(--panel-raised); }
+.position-nav a:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.position-nav a[aria-current="page"] { color: var(--green); background: #293d37; }
 .session-controls { display: flex; gap: 9px; align-items: center; }
 .clock { border-right: 1px solid var(--border); padding-right: 17px; margin-right: 8px; line-height: 1.2; font-family: var(--mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .clock time { color: var(--text); font-size: 17px; letter-spacing: -.045em; }
@@ -241,6 +246,10 @@ legend { margin-bottom: 8px; padding: 0; font-size: 12px; font-weight: 660; colo
   .flow { gap: 6px; }
   .workspace { grid-template-columns: minmax(0, 1fr) minmax(280px, 305px); gap: 12px; }
 }
+@media (max-width: 1000px) {
+  .topbar-inner { flex-wrap: wrap; gap: 10px 18px; padding-block: 8px; }
+  .topbar-inner > .position-nav { margin-left: auto; }
+}
 @media (max-width: 830px) {
   .workspace { grid-template-areas: "scope scope" "operations operations" "log runway"; grid-template-columns: minmax(0, 1fr) minmax(250px, 280px); }
   .scope-panel { min-height: clamp(350px, 64vw, 525px); }
@@ -253,6 +262,10 @@ legend { margin-bottom: 8px; padding: 0; font-size: 12px; font-weight: 660; colo
 @media (max-width: 610px) {
   .topbar-inner, .shell { padding-inline: 12px; }
   .topbar-inner { padding-block: 10px; min-height: 0; flex-wrap: wrap; gap: 10px; }
+  .brand { gap: 8px; }
+  .brand-mark { width: 36px; height: 36px; }
+  .brand p { font-size: 9px; letter-spacing: .025em; }
+  .position-nav a { padding-inline: 7px; min-height: 24px; font-size: 11px; }
   .session-controls { width: 100%; justify-content: flex-start; gap: 6px; }
   .clock { padding-right: 9px; margin-right: 0; }
   .clock time { font-size: 14px; }

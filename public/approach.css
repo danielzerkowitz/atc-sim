@@ -1,0 +1,61 @@
+.approach-conditions { grid-template-columns: .9fr 1.25fr 1fr 1.2fr; }
+.approach-runway { padding: 2px 6px; border-radius: 3px; background: #203532; color: var(--teal); font: 650 12px var(--mono); }
+.approach-workspace { grid-template-columns: minmax(0, 1fr) minmax(325px, 360px); }
+.approach-operations { grid-template-rows: minmax(217px, 1fr) auto; }
+.approach-strips { max-height: 270px; min-height: 130px; }
+.approach-operations .strip { grid-template-columns: 35px minmax(0, 1fr) max-content; }
+.approach-operations .strip[data-owner="tower"] { --op-color: var(--green); --op-bg: #263b2b; }
+.approach-operations .strip[data-conflict="true"] { --op-color: var(--warn); --op-bg: #492d2d; }
+.target.tower { --track-color: var(--green); }
+.target.conflict { --track-color: var(--warn); }
+.target .heading-vector { stroke-dasharray: 3 2; }
+#separation-alerts line { stroke: #f0a195; stroke-opacity: .8; stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.key-tower { color: var(--green); }
+.approach-clearance-panel { min-height: 263px; }
+.approach-telemetry { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 6px 0 9px; border-block: 1px solid var(--border-soft); }
+.approach-telemetry div { min-width: 0; }
+.approach-telemetry dt { color: var(--muted); font: 9px/1.2 var(--mono); text-transform: uppercase; }
+.approach-telemetry dd { margin-top: 4px; color: var(--text); font: 12px/1.2 var(--mono); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.vector-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-top: 9px; }
+.vector-grid label { display: block; margin-bottom: 4px; color: var(--muted); font: 9px/1.2 var(--mono); white-space: nowrap; text-transform: uppercase; }
+.vector-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px; }
+.vector-input input { min-width: 0; width: 100%; padding: 0 4px; border: 1px solid #3c5550; border-radius: 4px; background: #0e1717; color: var(--text); font: 11px var(--mono); appearance: textfield; }
+.vector-input input::-webkit-inner-spin-button, .vector-input input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.vector-input .button { min-height: 28px; padding: 0 5px; border-radius: 4px; font-size: 10px; }
+.vector-input :disabled { opacity: .48; }
+.approach-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: 9px; }
+.approach-actions .clearance-action { justify-content: center; padding-inline: 5px; min-height: 33px; white-space: nowrap; }
+.approach-actions .handoff-action:not(:disabled) { background: #2b4535; border-color: #9ac89d; color: #e4f4e3; }
+.approach-actions .handoff-action:hover:not(:disabled) { background: #365747; }
+.command-feedback { padding-top: 6px; color: var(--warn); font-size: 11px; }
+.command-feedback:empty, .approach-clearance-panel .clearance-note:empty { display: none; }
+.approach-totals { border-top: 0; padding-block: 12px; }
+.shift-alert { padding: 8px 12px; border-top: 1px solid var(--border-soft); color: var(--warn); font: 11px var(--mono); }
+.radio-log [data-kind="approach"] .radio-source { color: var(--teal); }
+.approach-session #new-shift { margin-left: 5px; }
+
+@media (max-width: 1100px) and (min-width: 831px) {
+  .approach-workspace { grid-template-columns: minmax(0, 1fr) 325px; }
+}
+@media (max-width: 830px) {
+  .approach-workspace { grid-template-columns: minmax(0, 1fr) minmax(260px, 280px); }
+  .approach-operations { grid-template-rows: auto; }
+  .approach-conditions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .approach-conditions .condition:nth-child(4) { border-top: 0; border-left: 1px solid var(--border-soft); }
+}
+@media (max-width: 610px) {
+  .approach-workspace { grid-template-columns: minmax(0, 1fr); }
+  .approach-strips { min-height: 70px; max-height: 210px; }
+  .approach-conditions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .approach-conditions .condition:nth-child(3) { border-left: 0; border-top: 1px solid var(--border-soft); }
+  .approach-conditions .condition:nth-child(4) { border-top: 1px solid var(--border-soft); }
+  .approach-session .speed-control button { min-width: 24px; }
+  .approach-session .button { padding-inline: 8px; }
+  .approach-session #new-shift { margin-left: auto; }
+  .approach-clearance-panel { min-height: 0; }
+}
+@media (max-width: 370px) {
+  .approach-session #new-shift span { display: none; }
+  .approach-session #new-shift { margin-left: 0; }
+  .approach-session .speed-control button { min-width: 22px; }
+}

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101616">
+  <meta name="description" content="Sequence simulated arrivals to Budapest Liszt Ferenc Airport on a radar scope.">
+  <title>BUD Approach</title>
+  <link rel="icon" href="./tower.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./approach.css">
+  <script type="module" src="./approach-app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 42 42" aria-hidden="true">
+          <circle cx="21" cy="21" r="13"/><circle cx="21" cy="21" r="7"/>
+          <path d="M21 5v32M5 21h32M21 21l10-10"/><circle cx="29" cy="13" r="2" class="brand-blip"/>
+        </svg>
+        <div>
+          <h1>BUD <span>Approach</span></h1>
+          <p>LHBP <span>·</span> Budapest Liszt Ferenc</p>
+        </div>
+      </div>
+      <nav class="position-nav" aria-label="Controller position">
+        <a href="./">Tower</a>
+        <a href="./approach.html" aria-current="page">Approach</a>
+      </nav>
+      <div class="session-controls approach-session">
+        <div class="clock"><time id="clock">--:--:--</time><span> UTC</span><small id="local-clock">--:-- LOCAL</small></div>
+        <button id="pause" class="button button-pause" type="button" aria-keyshortcuts="Space"></button>
+        <div class="segment speed-control" aria-label="Simulation speed">
+          <button type="button" data-speed="1" aria-pressed="true">1×</button>
+          <button type="button" data-speed="2" aria-pressed="false">2×</button>
+          <button type="button" data-speed="4" aria-pressed="false">4×</button>
+          <button type="button" data-speed="8" aria-pressed="false">8×</button>
+        </div>
+        <button id="new-shift" class="button" type="button" aria-haspopup="dialog" aria-label="New Approach shift">
+          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 3v4h4M4 7a5.5 5.5 0 1 1-.2 4.1"/></svg>
+          <span>New shift</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell approach-shell">
+    <section class="conditions approach-conditions" aria-label="Approach sector and runway">
+      <div class="condition">
+        <span class="overline">Arrival runway</span>
+        <span class="condition-value"><span class="approach-runway">31R</span><span id="final-course" class="telemetry"></span></span>
+        <span id="weather-summary" class="condition-note"></span>
+      </div>
+      <div class="condition">
+        <span class="overline">Inbound streams</span>
+        <span id="streams-summary" class="condition-value">—</span>
+      </div>
+      <div class="condition">
+        <span class="overline">Separation</span>
+        <span id="separation-minima" class="condition-value telemetry">—</span>
+      </div>
+      <div class="condition">
+        <span class="overline">AI Tower</span>
+        <span class="condition-value"><span id="tower-dot" class="status-dot"></span><span id="tower-runway-state">—</span></span>
+        <span id="tower-runway-note" class="condition-note"></span>
+      </div>
+    </section>
+
+    <div class="workspace approach-workspace">
+      <section class="panel scope-panel" aria-labelledby="radar-heading">
+        <header class="panel-head">
+          <div class="panel-title">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 1.5v5m0 7v5m-8.5-8.5h5m7 0h5"/><circle cx="10" cy="10" r="1"/></svg>
+            <h2 id="radar-heading">Approach radar</h2>
+          </div>
+          <div class="scope-controls" aria-label="Radar zoom">
+            <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+            <button type="button" id="zoom-reset" title="Reset zoom and pan">100%</button>
+            <button type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+          </div>
+        </header>
+        <div class="scope-body">
+          <svg id="radar" class="scope" xmlns="http://www.w3.org/2000/svg" aria-label="Budapest Approach sector with selectable simulated aircraft">
+            <g id="radar-chart"></g>
+            <g id="separation-alerts" aria-hidden="true"></g>
+            <g id="targets" aria-label="Aircraft"></g>
+          </svg>
+          <div class="scope-indicator"><span class="status-dot"></span><span>SIMULATED TRAFFIC</span></div>
+          <div class="north-arrow" aria-label="North is up">
+            <span>N</span><svg viewBox="0 0 24 30" aria-hidden="true"><path d="m12 3 6 19-6-4-6 4Z"/><path d="M12 3v15"/></svg>
+          </div>
+          <div class="scope-overlay">
+            <div class="scope-scale"><span id="range-label">5 NM</span><span class="scale-line" id="scale-line"></span></div>
+            <div class="scope-key"><span><i class="key-arrival"></i>Approach</span><span><i class="key-tower"></i>AI Tower</span></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="operations approach-operations" aria-label="Arrival sequencing">
+        <section class="panel strips-panel" aria-labelledby="strips-heading">
+          <header class="panel-head">
+            <div class="panel-title">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="4" rx="1"/><rect x="3" y="9" width="14" height="4" rx="1"/><path d="M4 16h12"/></svg>
+              <h2 id="strips-heading">Arrival strips</h2>
+            </div>
+            <span id="strip-count" class="strip-count">0 active</span>
+          </header>
+          <div id="strips" class="strips approach-strips"></div>
+        </section>
+
+        <section class="panel clearance-panel approach-clearance-panel" aria-labelledby="clearance-heading">
+          <header class="panel-head">
+            <div class="panel-title">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 14h2l2-7 3 9 2-12 3 9h4"/></svg>
+              <h2 id="clearance-heading">Approach clearance</h2>
+            </div>
+            <span id="selected-owner" class="frequency"></span>
+          </header>
+          <div class="clearance-content">
+            <p id="no-selection" class="empty">Select a target on the radar or an arrival strip.</p>
+            <div id="aircraft-clearance" hidden>
+              <div class="clearance-aircraft">
+                <strong id="selected-callsign"></strong><span id="selected-meta"></span>
+              </div>
+              <dl class="approach-telemetry">
+                <div><dt>HDG °T</dt><dd id="selected-heading">—</dd></div>
+                <div><dt>Alt FT</dt><dd id="selected-altitude">—</dd></div>
+                <div><dt>Speed KT</dt><dd id="selected-speed">—</dd></div>
+                <div><dt>Range NM</dt><dd id="selected-range">—</dd></div>
+              </dl>
+              <div id="vector-controls">
+                <div class="vector-grid">
+                  <form data-vector="heading">
+                    <label for="assign-heading">Heading °T</label>
+                    <div class="vector-input"><input type="number" inputmode="numeric" id="assign-heading" name="value" required><button type="submit" class="button" aria-label="Assign heading">Set</button></div>
+                  </form>
+                  <form data-vector="altitude">
+                    <label for="assign-altitude">Altitude FT</label>
+                    <div class="vector-input"><input type="number" inputmode="numeric" id="assign-altitude" name="value" required><button type="submit" class="button" aria-label="Assign altitude">Set</button></div>
+                  </form>
+                  <form data-vector="speed">
+                    <label for="assign-speed">Speed KT</label>
+                    <div class="vector-input"><input type="number" inputmode="numeric" id="assign-speed" name="value" required><button type="submit" class="button" aria-label="Assign speed">Set</button></div>
+                  </form>
+                </div>
+                <div class="approach-actions">
+                  <button type="button" data-command="approach" class="clearance-action">Clear ILS 31R</button>
+                  <button type="button" data-command="handoff" class="clearance-action handoff-action">Contact Tower</button>
+                </div>
+              </div>
+              <p id="clearance-reason" class="clearance-note"></p>
+            </div>
+            <p id="command-feedback" role="status" class="command-feedback"></p>
+          </div>
+        </section>
+      </aside>
+
+      <section class="panel transmissions" aria-labelledby="radio-heading">
+        <header class="panel-head">
+          <div class="panel-title">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="7" width="12" height="10" rx="1.5"/><path d="M7 7V2m1 9h4m-4 3h4"/></svg>
+            <h2 id="radio-heading">Radio log</h2>
+          </div>
+          <span class="frequency">APP / TWR</span>
+        </header>
+        <ol id="radio-log" class="radio-log" aria-label="Recent Approach and Tower transmissions"></ol>
+      </section>
+
+      <section class="panel runway-panel" aria-labelledby="totals-heading">
+        <header class="panel-head">
+          <div class="panel-title">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2h10v16H5zM10 4v3m0 2v2m0 2v3"/></svg>
+            <h2 id="totals-heading">Shift totals</h2>
+          </div>
+        </header>
+        <dl class="shift-totals approach-totals">
+          <div><dt>Handed off</dt><dd id="total-handoffs">0</dd></div>
+          <div><dt>Landed</dt><dd id="total-landed">0</dd></div>
+          <div><dt>Go-arounds</dt><dd id="total-around">0</dd></div>
+          <div><dt>Losses of sep.</dt><dd id="total-conflicts">0</dd></div>
+        </dl>
+        <p id="shift-alert" class="shift-alert" role="status" hidden></p>
+      </section>
+    </div>
+    <footer class="footer"><span>BUD APPROACH SIMULATOR</span><span>LHBP <i></i> SIMULATION ONLY</span></footer>
+  </main>
+
+  <dialog id="new-shift-dialog" aria-labelledby="setup-heading">
+    <form id="new-shift-form">
+      <header class="dialog-head">
+        <div><p class="overline">Approach</p><h2 id="setup-heading">New shift</h2></div>
+        <button class="close-button" id="close-setup" type="button" aria-label="Close shift setup">×</button>
+      </header>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <label>Traffic density<select name="traffic" id="traffic-options"></select></label>
+          <label>Weather preset<select name="weather" id="weather-options"></select></label>
+        </div>
+      </div>
+      <footer class="dialog-actions">
+        <button type="submit" class="button button-primary">Start new shift</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>
